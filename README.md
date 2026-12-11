@@ -27,17 +27,24 @@ and, on a git tag (CalVer `YYYY.M.N`, never re-pushed), pushes
 `ghcr.io/geecs-bella/ioc-timing-developer:<tag>`, and the release job attaches the
 ioc schema and `versions.json` to the GitHub release. Both packages are made
 public once, by hand, after the first tag creates them (ghcr creates them
-private); from then hosts pull with no credentials. Hosts never build. A
+private); from then hosts pull with no credentials. Hosts never build, with
+one exception: the DG535's GPIB build (`WITH_GPIB=yes`, "DG535" below), built on its host as `ioc-timing:local`, never published, until a second DG535 exists (the maintainer, 2026-12-11). A
 pre-release tag (`2026.10.2b1`) publishes a branch for bench work.
 
-A local build, for development only:
+A local build, for development (and, with the switch, the DG535's host build):
 
 ```
 DOCKER_DEFAULT_PLATFORM=linux/amd64 TARGET=runtime TAG=ioc-timing:local ./build  # amd64, emulated on Apple silicon
+TARGET=runtime TAG=ioc-timing:local ./build --build-arg WITH_GPIB=yes      # the DG535's, on its host (amd64)
 ```
 
+`./build` with no `TARGET` and `TAG` builds the developer target as
+`ec_test`; the instance needs the runtime target as `ioc-timing:local`.
+
 The compose files in geecs-epics pin `ghcr.io/geecs-bella/ioc-timing-runtime:<tag>`;
-a bump is a new tag here and one line there.
+a bump is a new tag here and one line there. The exception is the DG535's
+(`u-1hzshiftedbox`): `ioc-timing:local` with `x-host-build`, its compose
+file naming the commit of this repo it is built from.
 
 ## DG645
 
@@ -140,8 +147,8 @@ The SRS DG535 is GPIB only. Here it is delaygen's devGpib support (DTYP
 GPIB-USB-HS on a Linux host (geecs-epics `docs/devices/srs-dg535.md`):
 
 - **A host build only.** The GPIB layer is behind a build switch,
-  `WITH_GPIB` (default `no`): `./build --build-arg WITH_GPIB=yes` on the
-  host builds it, as `ioc-timing:local`. CI never sets it, so no tag of this
+  `WITH_GPIB` (default `no`): `TARGET=runtime TAG=ioc-timing:local ./build
+  --build-arg WITH_GPIB=yes` on the host builds it. CI never sets it, so no tag of this
   repo publishes libgpib or drvLinuxGpib, and the CI step "No libgpib in a
   published image" fails a build that carries it. The maintainer's ruling
   (2026-12-11): the DG535 image stays host-built until a second DG535
