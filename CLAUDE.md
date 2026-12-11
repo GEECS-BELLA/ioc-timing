@@ -9,9 +9,10 @@ patch and the driver's gaps: `README.md`.
 - **Instances** live in GEECS-BELLA/geecs-epics, not here: `dgtest1` (SRS
   DG645 `U_DG645_BCaveBox2`, profile `bench-dg`)
   and its fake twin `dgtest1-sim` (`hosts/sim`, profile `timing`).
-- **Why ours.** No epics-containers image carries delaygen. Only the DG645
-  driver is registered; the DG535 and the others join `delaygen.install.yml`
-  when a device needs them.
+- **Why ours.** No epics-containers image carries delaygen. The DG645
+  driver and the DG535's devGpib support are registered, the DG535 over
+  asyn's linux-gpib support with libgpib built in (README "DG535"); the
+  others join `delaygen.install.yml` when a device needs them.
 - **Patch and switch.** `ibek-support-geecs/delaygen/dg645-init-clear-status.patch`:
   iocsh variable `DG645InitClearStatus`, C default 1 (upstream: `*CLS` at
   driver init, which clears status shared by every interface of the

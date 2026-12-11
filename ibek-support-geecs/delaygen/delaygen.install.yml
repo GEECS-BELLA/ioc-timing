@@ -13,10 +13,12 @@ module: delaygen
 version: a2e58d732662873134e5b37251b41300eb1887cd
 organization: https://github.com/epics-modules
 
-# Only the DG645 driver is registered. The library also holds the Colby,
-# Coherent SDG and DG535 support; their dbds join here when a device needs them.
+# Registered: the DG645 driver and the DG535's devGpib support (DTYP dg535,
+# devDG535.db; README "DG535"). The library also holds the Colby and
+# Coherent SDG support; their dbds join here when a device needs them.
 dbds:
   - drvAsynDG645.dbd
+  - devDG535.dbd
 
 libs:
   - delaygen
