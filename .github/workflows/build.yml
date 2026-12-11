@@ -68,6 +68,17 @@ jobs:
         if: ${{ matrix.epics-target == 'linux-x86_64' }}
         run: tests/run-tests.sh ci_test
 
+      - name: No libgpib in a published image
+        # The DG535's GPIB build (WITH_GPIB=yes, README "DG535") is host-built
+        # only while libgpib's licence question stands: this job never sets
+        # the switch, and fails if the image carries libgpib anyway.
+        if: ${{ matrix.epics-target == 'linux-x86_64' }}
+        run: |
+          if docker run --rm --entrypoint sh ci_test -c 'ls /usr/local/lib/libgpib* 2>/dev/null'; then
+              echo "::error::libgpib is in the image; it must not be published"
+              exit 1
+          fi
+
       - name: Require released ibek-support on release tags
         # A released image pins ibek-support by commit hash only, so that commit
         # must be reachable from the ibek-support default branch or the image

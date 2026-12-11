@@ -8,7 +8,7 @@ template's iocStats, pvlogging and autosave, plus:
 | Module | Version | Source | Reuse (decision 10) |
 |---|---|---|---|
 | asyn | R4-46 | upstream ibek-support recipe | tier 1, dependency |
-| linux-gpib (user library `libgpib`) | 4.3.7, release tarball pinned by SHA-256 | [linux-gpib](https://sourceforge.net/projects/linux-gpib/) (GPL-2.0-or-later) | dependency, **tier owed**: linux-gpib (SourceForge, a handful of maintainers; its kernel half now in Linux itself) is not on decision 10's tier-1 list, and tier 2 is never a dependency: the maintainer's ruling is owed (not a vendor SDK, decision 12) |
+| linux-gpib (user library `libgpib`), only with `--build-arg WITH_GPIB=yes` (host builds; never in a published image) | 4.3.7, release tarball pinned by SHA-256 | [linux-gpib](https://sourceforge.net/projects/linux-gpib/) (GPL-2.0-or-later) | a **system component**, like the kernel or Aravis: outside decision 10's EPICS-code tiers, installed at a pinned version, never copied into a repo (the maintainer, 2026-12-11) |
 | delaygen | a2e58d7 (master, 2026-08; R1-2-4 + the IOC moved out + `%.11e` write formats) | [epics-modules/delaygen](https://github.com/epics-modules/delaygen) (APS BCDA; synApps licence) | tier 1, dependency, with one build-time patch (below) |
 
 `delaygen` also carries the Colby PDL100A and Coherent SDG support; the
@@ -139,16 +139,24 @@ The SRS DG535 is GPIB only. Here it is delaygen's devGpib support (DTYP
 `dg535`, `devDG535.db`, unpatched) on asyn's `drvLinuxGpib`, for an NI
 GPIB-USB-HS on a Linux host (geecs-epics `docs/devices/srs-dg535.md`):
 
-- **libgpib** (linux-gpib-user 4.3.7) is built in the developer stage from
-  the release tarball, its SHA-256 checked, with no language bindings and no
-  documentation; the runtime stage copies `libgpib.so*` only. `gpib_config`,
+- **A host build only.** The GPIB layer is behind a build switch,
+  `WITH_GPIB` (default `no`): `./build --build-arg WITH_GPIB=yes` on the
+  host builds it, as `ioc-timing:local`. CI never sets it, so no tag of this
+  repo publishes libgpib or drvLinuxGpib, and the CI step "No libgpib in a
+  published image" fails a build that carries it. The maintainer's ruling
+  (2026-12-11): the DG535 image stays host-built until a second DG535
+  exists, and is not published while libgpib's licence question stands.
+- **libgpib** (linux-gpib-user 4.3.7, with the switch) is built in the
+  developer stage from the release tarball, its SHA-256 checked, with no
+  language bindings and no documentation; the runtime stage copies
+  `libgpib.so.0*` only (from `/opt/gpib-runtime`, empty without the switch). `gpib_config`,
   the kernel modules and the udev rules belong to the host (geecs-epics'
   Ansible, `docs/runbooks/ioc-host.md`, "The DG535 over GPIB"). At run time
   the library reads the board's name from the file `IB_CONFIG` names (the
   instance's `gpib.conf`) and opens `/dev/gpib<minor>`, which the container
   is given. The image has no `/etc/gpib.conf`: an instance must set
   `IB_CONFIG`, or `ibfind` fails (ECNF) and the port never connects.
-- **asyn with `LINUX_GPIB=YES`**: asyn's `configure/CONFIG_SITE` includes
+- **asyn with `LINUX_GPIB=YES`** (with the switch): asyn's `configure/CONFIG_SITE` includes
   `$(TOP)/../CONFIG_SITE.local` after its own `LINUX_GPIB=NO`, so the
   Dockerfile writes `/epics/support/CONFIG_SITE.local` before asyn's build
   (the upstream recipe stays the only copy: ansible's find step allows one
@@ -173,12 +181,7 @@ GPIB-USB-HS on a Linux host (geecs-epics `docs/devices/srs-dg535.md`):
   at the source; not done here (unproven: a rebuild and a fake run), and an
   upstream report to asyn is owed.
 - **Licence**: libgpib is GPL-2.0-or-later and the IOC links it
-  dynamically; the published image therefore distributes GPL object code,
-  whose source is the pinned tarball named in the Dockerfile. Whether that
-  is acceptable for a public image beside this repo's LBNL BSD licence is
-  the maintainer's question (decision 11 rules on copied GPL code, not on a
-  linked library), with GPLv2's source requirement (the source beside the
-  object code, or a written offer; a URL in the Dockerfile is weak). **The
-  ruling gates any tag**: CI pushes both images to ghcr on every tag, a
-  pre-release one included. Until it is ruled the DG535 image is a local
-  build only (`TAG=ioc-timing:local`).
+  dynamically, so an image built with the switch carries GPL object code
+  beside this repo's LBNL BSD licence. It is therefore never published
+  (above): the host builds it from the pinned public source. Whether a
+  published GPIB image is acceptable stays the maintainer's open question.
