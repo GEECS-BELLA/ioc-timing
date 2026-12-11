@@ -61,7 +61,9 @@ RUN cd /tmp && curl -fsSL -o linux-gpib.tar.gz \
 # dbd list after asyn is built.
 RUN echo "LINUX_GPIB = YES" > /epics/support/CONFIG_SITE.local
 COPY ibek-support/asyn/ asyn
-RUN ansible.sh asyn && echo drvLinuxGpib.dbd >> /epics/support/configure/dbd_list
+RUN ansible.sh asyn \
+    && { grep -qx drvLinuxGpib.dbd /epics/support/configure/dbd_list \
+         || echo drvLinuxGpib.dbd >> /epics/support/configure/dbd_list; }
 
 # epics-modules/delaygen a2e58d7 (drvAsynDG645 for the SRS DG645) with the
 # init-clear-status patch (README "DG645"). Upstream ibek-support has no
@@ -98,7 +100,7 @@ COPY --from=runtime_prep /assets /
 RUN ibek support apt-install-runtime-packages
 
 # libgpib (see the build stage) beside the IOC, which links it through asyn
-COPY --from=runtime_prep /usr/local/lib/libgpib.so* /usr/local/lib/
+COPY --from=runtime_prep /usr/local/lib/libgpib.so.0* /usr/local/lib/
 RUN ldconfig
 
 # launch the startup script with stdio-expose to allow console connections
